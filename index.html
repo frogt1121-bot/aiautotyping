@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI오토타이핑</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* 레이아웃: 다크 네온 · 화려한 AI SaaS 랜딩. 오로라 글로우 배경 + 글래스 카드 + 실사 이미지 */
+:root{
+  --bg:#07060C; --bg-2:#0c0a16; --surface:rgba(23,21,34,.72); --glass:rgba(255,255,255,.045);
+  --line:rgba(255,255,255,.09); --line-2:rgba(255,255,255,.16);
+  --ink:#F5F4FA; --ink-2:#AEABC2; --ink-3:#716E8A;
+  --v1:#8B7CFF; --v2:#B88CFF; --b1:#5BA8FF; --accent:#8B7CFF; --accent-2:#B88CFF;
+  --accent-soft:rgba(139,124,255,.16); --accent-line:rgba(139,124,255,.5);
+  --naver:#15d66b; --kakao:#FEE500; --warn:#E8B339;
+  --r:16px; --r-lg:22px;
+  --sans:"Noto Sans KR",system-ui,sans-serif;
+  --disp:"Black Han Sans","Noto Sans KR",sans-serif;
+  --mono:"Space Grotesk",ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.62;
+  -webkit-font-smoothing:antialiased;word-break:keep-all;overflow-x:hidden;position:relative}
+/* 오로라 배경 */
+.aurora{position:fixed;inset:0;z-index:-2;overflow:hidden;background:
+  radial-gradient(120% 90% at 50% -10%,#140e2e 0%,#07060C 55%)}
+.aurora i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.55;mix-blend-mode:screen;animation:drift 22s ease-in-out infinite}
+.aurora i:nth-child(1){width:620px;height:620px;left:-8%;top:-12%;background:radial-gradient(circle,#7C5CFF,transparent 68%)}
+.aurora i:nth-child(2){width:560px;height:560px;right:-10%;top:4%;background:radial-gradient(circle,#2F7BFF,transparent 68%);animation-delay:-7s}
+.aurora i:nth-child(3){width:520px;height:520px;left:28%;top:36%;background:radial-gradient(circle,#B86CFF,transparent 70%);animation-delay:-13s;opacity:.4}
+@keyframes drift{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(40px,30px) scale(1.12)}66%{transform:translate(-30px,20px) scale(.94)}}
+.grid-ov{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+  background:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);
+  background-size:52px 52px;mask:radial-gradient(130% 80% at 50% 0%,#000 30%,transparent 78%)}
+.wrap{width:100%;max-width:1060px;margin:0 auto;
+  padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+a{color:inherit;text-decoration:none}
+h1,h2,h3{margin:0;text-wrap:balance;line-height:1.14;font-weight:800;letter-spacing:-.01em}
+p{margin:0}
+.mono{font-family:var(--mono)}
+img{max-width:100%}
+
+/* 버튼 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font-weight:700;font-size:14px;
+  padding:11px 20px;border-radius:12px;border:1px solid transparent;transition:.16s;cursor:pointer;white-space:nowrap}
+.btn.primary{color:#0a0712;background:linear-gradient(120deg,var(--v1),var(--v2) 60%,var(--b1));
+  box-shadow:0 12px 34px -12px var(--v1),inset 0 1px 0 rgba(255,255,255,.4)}
+.btn.primary:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn.glass{background:var(--glass);border-color:var(--line-2);color:var(--ink);backdrop-filter:blur(10px)}
+.btn.glass:hover{border-color:var(--accent-line);background:rgba(139,124,255,.1)}
+.btn.kakao{background:var(--kakao);color:#191600}
+.btn.lg{padding:16px 28px;font-size:16px;border-radius:14px}
+
+/* 상단 바 */
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;backdrop-filter:blur(16px);
+  background:rgba(7,6,12,.6);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:31;background:rgba(7,6,12,.9)}
+.nav .wrap{display:flex;align-items:center;gap:14px;height:64px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:800;font-size:18px}
+.logo{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--v1),var(--v2));
+  display:grid;place-items:center;flex:none;box-shadow:0 8px 22px -8px var(--v1)}
+.logo svg{width:20px;height:20px;color:#fff}
+.nav .sp{flex:1}
+.nav a.ghost{color:var(--ink-2);font-size:14px;font-weight:600;padding:8px 10px;border-radius:9px}
+.nav a.ghost:hover{color:var(--ink)}
+
+/* 히어로 */
+.hero{position:relative;margin-top:calc(-1 * env(safe-area-inset-top,0px));
+  padding-top:calc(env(safe-area-inset-top,0px) + 66px);padding-bottom:64px}
+.hero .wrap{display:grid;grid-template-columns:1.02fr .98fr;gap:46px;align-items:center}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:12.5px;font-weight:700;letter-spacing:.03em;
+  color:#dcd6ff;background:var(--accent-soft);border:1px solid var(--accent-line);
+  padding:7px 14px;border-radius:999px;margin-bottom:22px;box-shadow:0 0 24px -6px var(--accent-soft)}
+.eyebrow b{color:var(--naver);font-weight:800}
+.hero h1{font-family:var(--disp);font-weight:400;font-size:clamp(36px,5.6vw,62px);letter-spacing:0;line-height:1.06}
+.hero h1 .hl{background:linear-gradient(100deg,#B88CFF,#8B7CFF 35%,#5BA8FF);-webkit-background-clip:text;background-clip:text;color:transparent;
+  background-size:200% auto;animation:shine 6s linear infinite;filter:drop-shadow(0 0 26px rgba(139,124,255,.35))}
+@keyframes shine{to{background-position:200% center}}
+.hero .sub{color:var(--ink-2);font-size:clamp(15px,1.7vw,18px);margin:22px 0 30px;max-width:31em}
+.hero .cta{display:flex;flex-wrap:wrap;gap:12px}
+.hero .trust{display:flex;flex-wrap:wrap;gap:18px;margin-top:26px;color:var(--ink-3);font-size:13px;font-weight:600}
+.hero .trust span{display:inline-flex;align-items:center;gap:7px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--naver);flex:none;box-shadow:0 0 10px var(--naver)}
+/* 히어로 이미지 프레임 */
+.shot{position:relative;border-radius:var(--r-lg);overflow:hidden;border:1px solid var(--line-2);
+  box-shadow:0 50px 90px -40px #000,0 0 0 1px rgba(139,124,255,.1),0 0 70px -20px rgba(139,124,255,.4);
+  animation:floaty 7s ease-in-out infinite}
+.shot img{display:block;width:100%;height:100%;object-fit:cover}
+.shot::after{content:"";position:absolute;inset:0;background:linear-gradient(130deg,transparent 55%,rgba(139,124,255,.14))}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.shot .chip{position:absolute;left:14px;bottom:14px;display:flex;align-items:center;gap:8px;
+  font-size:12px;font-weight:700;color:#fff;background:rgba(10,8,18,.68);backdrop-filter:blur(8px);
+  border:1px solid var(--line-2);padding:8px 13px;border-radius:999px}
+.shot .chip i{width:8px;height:8px;border-radius:50%;background:var(--naver);box-shadow:0 0 10px var(--naver);animation:blink 1.5s infinite}
+@keyframes blink{50%{opacity:.35}}
+
+/* 섹션 공통 */
+section{padding:66px 0;position:relative}
+.sec-head{text-align:center;max-width:38em;margin:0 auto 42px}
+.kick{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.14em;color:var(--v2);text-transform:uppercase;
+  margin-bottom:14px;padding:5px 12px;border:1px solid var(--accent-line);border-radius:999px;background:var(--accent-soft)}
+.sec-head h2{font-size:clamp(26px,3.6vw,40px)}
+.sec-head p{color:var(--ink-2);font-size:16px;margin-top:14px}
+
+/* 문제 */
+.pain-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:24px;backdrop-filter:blur(10px);
+  position:relative;transition:.2s}
+.card:hover{border-color:var(--accent-line);transform:translateY(-4px);box-shadow:0 24px 50px -28px var(--v1)}
+.pain-grid .card .q{font-family:var(--disp);font-size:30px;line-height:.8;color:var(--v2);opacity:.8}
+.pain-grid .card h3{font-size:16px;margin:14px 0 7px}
+.pain-grid .card p{color:var(--ink-2);font-size:14px}
+
+/* 기능 */
+.feat{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.fcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:28px;backdrop-filter:blur(10px);
+  position:relative;overflow:hidden;transition:.2s}
+.fcard::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;
+  background:linear-gradient(130deg,var(--accent-line),transparent 40%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:.2s}
+.fcard:hover{transform:translateY(-4px);box-shadow:0 30px 60px -32px var(--v1)}
+.fcard:hover::before{opacity:1}
+.fic{width:50px;height:50px;border-radius:14px;background:linear-gradient(135deg,var(--accent-soft),rgba(91,168,255,.12));
+  border:1px solid var(--accent-line);display:grid;place-items:center;color:#cfc6ff;margin-bottom:17px;box-shadow:0 0 30px -8px var(--v1)}
+.fic svg{width:24px;height:24px}
+.fcard h3{font-size:18.5px;margin-bottom:9px}
+.fcard p{color:var(--ink-2);font-size:14.5px}
+.fcard .tag{display:inline-block;margin-top:13px;font-size:12px;font-weight:700;color:var(--naver);
+  background:rgba(21,214,107,.1);border:1px solid rgba(21,214,107,.3);padding:3px 11px;border-radius:999px}
+
+/* 풀블리드 이미지 쇼케이스 */
+.show{position:relative;border-radius:26px;overflow:hidden;border:1px solid var(--line-2);min-height:380px;
+  display:flex;align-items:flex-end;box-shadow:0 50px 100px -50px #000}
+.show>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.show .veil{position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(7,6,12,.9) 10%,rgba(7,6,12,.4) 55%,rgba(124,92,255,.12))}
+.show .inner{position:relative;z-index:2;padding:40px 36px;max-width:30em}
+.show h2{font-size:clamp(24px,3.4vw,36px)}
+.show p{color:#d7d4e6;margin:14px 0 20px;font-size:15.5px}
+.stats{display:flex;flex-wrap:wrap;gap:12px}
+.stat{background:rgba(10,8,18,.6);backdrop-filter:blur(8px);border:1px solid var(--line-2);border-radius:14px;padding:12px 16px}
+.stat b{display:block;font-family:var(--mono);font-weight:700;font-size:22px;background:linear-gradient(100deg,#B88CFF,#5BA8FF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{font-size:12px;color:var(--ink-2)}
+
+/* 작동 방식 */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;counter-reset:s}
+.steps .card{padding:28px 24px}
+.steps .card::before{counter-increment:s;content:"0" counter(s);font-family:var(--mono);font-weight:700;font-size:14px;
+  color:#0a0712;background:linear-gradient(135deg,var(--v1),var(--v2));
+  width:42px;height:42px;border-radius:12px;display:grid;place-items:center;margin-bottom:17px;box-shadow:0 8px 20px -8px var(--v1)}
+.steps h3{font-size:17px;margin-bottom:8px}
+.steps p{color:var(--ink-2);font-size:14px}
+
+/* 가격 */
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:stretch}
+.plan{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:30px 24px;backdrop-filter:blur(10px)}
+.plan.best{border-color:var(--accent-line);background:linear-gradient(180deg,rgba(139,124,255,.14),var(--surface));position:relative;
+  box-shadow:0 40px 80px -40px var(--v1),0 0 0 1px var(--accent-line)}
+.plan .badge{position:absolute;top:-13px;left:24px;font-size:11.5px;font-weight:800;letter-spacing:.02em;color:#0a0712;
+  background:linear-gradient(120deg,var(--v1),var(--v2));padding:5px 13px;border-radius:999px;box-shadow:0 8px 20px -8px var(--v1)}
+.plan .name{font-size:14px;font-weight:700;color:var(--ink-2)}
+.plan .amt{font-family:var(--mono);font-weight:700;font-size:36px;margin:12px 0 2px;letter-spacing:-.02em}
+.plan .amt small{font-size:15px;color:var(--ink-3);font-weight:600}
+.plan .note{color:var(--v2);font-size:13px;font-weight:600;min-height:20px}
+.plan ul{list-style:none;padding:0;margin:20px 0;display:flex;flex-direction:column;gap:11px}
+.plan li{display:flex;gap:9px;align-items:flex-start;font-size:14px;color:var(--ink-2)}
+.plan li svg{width:17px;height:17px;color:var(--v2);flex:none;margin-top:2px}
+.plan .btn{margin-top:auto;width:100%}
+.price-foot{text-align:center;color:var(--ink-3);font-size:13px;margin-top:24px}
+
+/* 문의 */
+.contact .box{position:relative;overflow:hidden;border-radius:28px;border:1px solid var(--line-2);
+  background:linear-gradient(135deg,rgba(23,21,34,.8),rgba(12,10,22,.8));padding:50px 32px;text-align:center;backdrop-filter:blur(12px)}
+.contact .box::before{content:"";position:absolute;inset:auto -10% -50% 50%;width:620px;height:360px;transform:translateX(-50%);
+  background:radial-gradient(50% 60% at 50% 100%,rgba(139,124,255,.3),transparent 70%);pointer-events:none}
+.contact h2{font-size:clamp(25px,3.4vw,36px);position:relative}
+.contact p{color:var(--ink-2);margin:14px auto 28px;max-width:28em;position:relative}
+.contact .cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;position:relative}
+.kkline{margin-top:18px;font-size:13px;color:var(--ink-3);position:relative}
+.kkline b{font-family:var(--mono);color:var(--ink-2);font-weight:600}
+
+/* 고지 + 푸터 */
+.disc .wrap{padding-block:26px}
+.disc p{color:var(--ink-3);font-size:12.5px;line-height:1.75;display:flex;gap:9px;
+  background:rgba(232,179,57,.05);border:1px solid rgba(232,179,57,.18);border-radius:14px;padding:15px 17px}
+.disc .wi{color:var(--warn);flex:none}
+.foot{border-top:1px solid var(--line);padding-block:30px;color:var(--ink-3);font-size:13px}
+.foot .wrap{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+.foot .fb{display:flex;align-items:center;gap:9px;color:var(--ink-2);font-size:15px;font-weight:700}
+.foot .logo{width:28px;height:28px;border-radius:9px}.foot .logo svg{width:15px;height:15px}
+
+@media(max-width:860px){
+  .hero .wrap{grid-template-columns:1fr;gap:34px}
+  .shot{order:2}
+  .pain-grid,.feat,.steps,.plans{grid-template-columns:1fr}
+  .show{min-height:0}.show .veil{background:linear-gradient(180deg,rgba(7,6,12,.55),rgba(7,6,12,.92))}
+  .nav a.ghost.hideM{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+
+<div class="aurora"><i></i><i></i><i></i></div>
+<div class="grid-ov"></div>
+
+<!-- 상단 바 -->
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="#top"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></span>AI오토타이핑</a>
+  <span class="sp"></span>
+  <a class="ghost hideM" href="#features">기능</a>
+  <a class="ghost hideM" href="#price">가격</a>
+  <a class="btn primary" href="https://script.google.com/macros/s/AKfycbwN7VZageNkRxaiV6bV1gBnMSFbnFThh1sEBKvwRTF046m7mtH6OsSJPLKyDopsbXSPqg/exec" target="_blank" rel="noopener">무료로 받기</a>
+</div></nav>
+
+<!-- 히어로 -->
+<header class="hero" id="top"><div class="wrap">
+  <div>
+    <span class="eyebrow"><b>N</b> 네이버 블로그 · 분양 전문 · AI 자동발행</span>
+    <h1>분양 블로그,<br><span class="hl">AI가 매일 한 편</span><br>대신 써 드립니다</h1>
+    <p class="sub">현장 이름과 키워드만 넣으면, AI가 분양 정보 글을 써서 블로그에 올릴 초안까지 만들어 둡니다. 파워블로거처럼 꾸준히 — 손은 거의 안 대고요.</p>
+    <div class="cta">
+      <a class="btn primary lg" href="https://script.google.com/macros/s/AKfycbwN7VZageNkRxaiV6bV1gBnMSFbnFThh1sEBKvwRTF046m7mtH6OsSJPLKyDopsbXSPqg/exec" target="_blank" rel="noopener">무료 체험 시작 · 첫 글 무료</a>
+      <a class="btn glass lg" href="#how">어떻게 쓰나요?</a>
+    </div>
+    <div class="trust">
+      <span><i class="dot"></i>Windows 전용 · 설치 불필요</span>
+      <span><i class="dot"></i>아이디·비밀번호 저장 안 함</span>
+    </div>
+  </div>
+  <div class="shot">
+    <img src="hero.jpg" alt="AI오토타이핑이 분양 블로그 글을 자동으로 작성하는 화면" width="1800" height="1017" loading="eager">
+    <span class="chip"><i></i>실시간 작성 중</span>
+  </div>
+</div></header>
+
+<!-- 문제 -->
+<section><div class="wrap">
+  <div class="sec-head"><span class="kick">이런 고민, 있으시죠</span>
+    <h2>글은 올려야 하는데,<br>매번 쓸 시간이 없다</h2></div>
+  <div class="pain-grid">
+    <div class="card"><div class="q">“</div><h3>하루 한 편이 버겁다</h3><p>현장은 많고 글감은 바닥. 블로그는 자꾸 비어 갑니다.</p></div>
+    <div class="card"><div class="q">“</div><h3>뭘 써야 검색에 뜨지?</h3><p>키워드·제목·구조를 매번 고민하는 것도 일입니다.</p></div>
+    <div class="card"><div class="q">“</div><h3>블로그가 여러 개</h3><p>현장별·지역별로 블로그가 많으면 관리가 두 배입니다.</p></div>
+  </div>
+</div></section>
+
+<!-- 기능 -->
+<section id="features"><div class="wrap">
+  <div class="sec-head"><span class="kick">핵심 기능</span>
+    <h2>넣어 두면, 알아서 씁니다</h2>
+    <p>분양 글쓰기에 필요한 건 다 들어 있습니다. 당신은 확인만 하세요.</p></div>
+  <div class="feat">
+    <div class="fcard"><div class="fic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3m0 12v3M5.6 5.6l2.1 2.1m8.6 8.6l2.1 2.1M3 12h3m12 0h3"/><circle cx="12" cy="12" r="3.2"/></svg></div>
+      <h3>분양 글 자동 작성</h3><p>현장 이름과 키워드만 넣으면 AI가 분양 정보 블로그 글을 통째로 써 줍니다. 제목·소제목·본문·해시태그까지.</p><span class="tag">GPT 기반</span></div>
+    <div class="fcard"><div class="fic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/></svg></div>
+      <h3>블로그마다 다른 설정</h3><p>블로그 1번은 A현장·A키워드, 2번은 B현장·B키워드. 블로그별로 현장·전화번호·말투를 따로 정해 각각 다른 글을 씁니다.</p></div>
+    <div class="fcard"><div class="fic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 11V7a4 4 0 0 0-8 0v4M5 11h14v9H5z"/><path d="M12 15v2"/></svg></div>
+      <h3>네이버 계정 무제한</h3><p>블로그를 몇 개를 연결하든 OK. 로그인은 전용 창에서 직접 — 아이디·비밀번호는 프로그램에 저장되지 않습니다.</p><span class="tag">안전</span></div>
+    <div class="fcard"><div class="fic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></div>
+      <h3>안전하게, 천천히</h3><p>글 사이에 간격을 두고 하루 올릴 양을 지켜, 블로그가 무리하지 않게 돕습니다. 발행은 직접 눌러 확인한 뒤 올립니다.</p></div>
+  </div>
+</div></section>
+
+<!-- 분양 현장 쇼케이스 -->
+<section><div class="wrap">
+  <div class="show">
+    <img src="realestate.jpg" alt="분양 아파트 단지 전경">
+    <div class="veil"></div>
+    <div class="inner">
+      <span class="kick">분양 현장에 딱</span>
+      <h2>현장은 많고,<br>글은 끝이 없죠</h2>
+      <p>신규 분양부터 지역 매물까지. 현장마다 블로그를 꾸준히 채우는 일을 AI가 대신합니다.</p>
+      <div class="stats">
+        <div class="stat"><b>3단계</b><span>현장·키워드 넣고 시작</span></div>
+        <div class="stat"><b>블로그 ∞</b><span>계정 무제한 연결</span></div>
+        <div class="stat"><b>GPT</b><span>글은 AI가 작성</span></div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<!-- 작동 방식 -->
+<section id="how"><div class="wrap">
+  <div class="sec-head"><span class="kick">쓰는 법</span><h2>세 단계면 끝</h2></div>
+  <div class="steps">
+    <div class="card"><h3>블로그 연결</h3><p>네이버 블로그와 지피티를 전용 창에서 한 번만 로그인합니다. 다음부턴 자동.</p></div>
+    <div class="card"><h3>현장·키워드 입력</h3><p>블로그마다 현장 이름·전화번호·키워드를 넣습니다. 한 번 넣으면 저장돼요.</p></div>
+    <div class="card"><h3>「글쓰기 시작」</h3><p>버튼 한 번. AI가 글을 써서 올릴 준비를 해 둡니다. 확인하고 발행하면 끝.</p></div>
+  </div>
+</div></section>
+
+<!-- 가격 -->
+<section id="price"><div class="wrap">
+  <div class="sec-head"><span class="kick">가격</span><h2>부담 없이 시작하세요</h2>
+    <p>쿠폰(이용권) 방식. 먼저 <b style="color:var(--ink)">첫 글 1회 무료</b>로 품질을 확인해 보세요.</p></div>
+  <div class="plans">
+    <div class="plan">
+      <div class="name">한 달</div><div class="amt">7,500<small>원</small></div><div class="note">가볍게 써 보기</div>
+      <ul>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>모든 기능 사용</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>블로그 무제한 연결</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>30일 이용</li>
+      </ul>
+      <a class="btn glass" href="https://open.kakao.com/o/smTQbCXi" target="_blank" rel="noopener">문의하고 구매</a>
+    </div>
+    <div class="plan best">
+      <div class="badge">가장 많이 선택</div>
+      <div class="name">1년</div><div class="amt">70,000<small>원</small></div><div class="note">두 달 넘게 공짜 · 약 22% 할인</div>
+      <ul>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>한 달권의 모든 것</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>365일 이용</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>월 환산 약 5,800원</li>
+      </ul>
+      <a class="btn primary" href="https://open.kakao.com/o/smTQbCXi" target="_blank" rel="noopener">문의하고 구매</a>
+    </div>
+    <div class="plan">
+      <div class="name">평생(무제한)</div><div class="amt">100,000<small>원</small></div><div class="note">1년권 + 3만원 → 평생</div>
+      <ul>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>기간 제한 없이 평생</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>업데이트 계속 제공</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>길게 쓸수록 이득</li>
+      </ul>
+      <a class="btn glass" href="https://open.kakao.com/o/smTQbCXi" target="_blank" rel="noopener">문의하고 구매</a>
+    </div>
+  </div>
+  <p class="price-foot">가격·혜택은 변동될 수 있어요. 자세한 건 카카오톡으로 편하게 물어보세요.</p>
+</div></section>
+
+<!-- 문의 -->
+<section class="contact"><div class="wrap">
+  <div class="box">
+    <h2>궁금한 건 카카오톡으로</h2>
+    <p>쿠폰 구매·사용법·분양 블로그 운영까지. 부담 없이 오픈채팅으로 물어보세요.</p>
+    <div class="cta">
+      <a class="btn kakao lg" href="https://open.kakao.com/o/smTQbCXi" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.48 3 2 6.58 2 11c0 2.83 1.84 5.31 4.6 6.73l-.93 3.44c-.08.3.26.54.52.37l4.1-2.72c.56.08 1.13.12 1.71.12 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg>카카오톡 오픈채팅 열기</a>
+      <a class="btn glass lg" href="https://script.google.com/macros/s/AKfycbwN7VZageNkRxaiV6bV1gBnMSFbnFThh1sEBKvwRTF046m7mtH6OsSJPLKyDopsbXSPqg/exec" target="_blank" rel="noopener">먼저 무료로 받기</a>
+    </div>
+    <div class="kkline">오픈채팅 주소 · <b>open.kakao.com/o/smTQbCXi</b></div>
+  </div>
+</div></section>
+
+<!-- 고지 -->
+<div class="disc"><div class="wrap">
+  <p><span class="wi">⚠</span><span>AI는 실수할 수 있습니다 — 발행 전 글을 꼭 확인하세요. 한 블로그에 과하게 올리지 말고 적당한 간격을 권장합니다(제재 예방). 작성·발행의 책임은 사용자에게 있으며, 수익을 보장하지 않습니다. 각 블로그 서비스의 이용약관을 지켜 사용해 주세요.</span></p>
+</div></div>
+
+<!-- 푸터 -->
+<footer class="foot"><div class="wrap">
+  <span class="fb"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></span>AI오토타이핑</span>
+  <span>Windows 전용 · 분양 블로그 자동 글쓰기 · © 2026</span>
+</div></footer>
+
+</body>
+</html>
